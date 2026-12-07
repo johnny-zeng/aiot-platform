@@ -1,0 +1,44 @@
+# 一键起依赖：MQTT Broker（必需）
+# 数据库默认用内嵌 H2，零安装；想换 MySQL 用 --profile mysql
+#
+# 注意：emqx 挂了 emqx.conf，开启了"HTTP 认证 + ACL"，会回调平台的 /internal/mqtt/**。
+# 所以要先起平台，再起 EMQX；平台没起来时设备连不上是正常的（fail-closed）。
+
+services:
+  emqx:
+    image: emqx/emqx:6.3.3
+    container_name: iot-emqx
+    ports:
+      - "1883:1883"     # MQTT
+      - "8083:8083"     # MQTT over WebSocket
+      - "18083:18083"   # 管理后台 admin/public
+    environment:
+      - EMQX_NODE_NAME=emqx@node1.emqx
+    volumes:
+      - ./docker/emqx/emqx.conf:/opt/emqx/etc/emqx.conf:ro
+      # 默认 acl.conf 有 {allow, all}，会把请求全放行，HTTP 授权源轮不到
+      - ./docker/emqx/acl.conf:/opt/emqx/etc/acl.conf:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "/opt/emqx/bin/emqx", "ctl", "status"]
+      interval: 10s
+      retries: 6
+
+  mysql:
+    image: mysql:8.4
+    container_name: iot-mysql
+    profiles: ["mysql"]
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: iot
+      MYSQL_USER: iot
+      MYSQL_PASSWORD: iot123
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:

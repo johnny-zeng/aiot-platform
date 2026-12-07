@@ -1,0 +1,61 @@
+server:
+  port: 8080
+  compression:
+    enabled: true
+
+spring:
+  application:
+    name: aiot-platform
+  config:
+    # 本地私有配置（真实 MQTT 账号、内网 IP 等）放这里，不进 git。
+    # 不存在时不会报错，克隆下来直接跑。
+    import: optional:file:./config/application-local.yml
+  datasource:
+    url: jdbc:h2:file:./data/iotdb2;MODE=MySQL;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      # 数据库控制台对外等于后门，默认关闭；本地调试可临时打开
+      enabled: false
+  jackson:
+    default-property-inclusion: non_null
+
+mqtt:
+  broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+  client-id: platform-${random.uuid}
+  # EMQX 开了认证之后，平台自己也必须有账号，否则订阅不到设备状态。
+  # 账号密码不要写在这里，放 config/application-local.yml 或环境变量（见 .env.example）
+  username: ${MQTT_USERNAME:platform}
+  password: ${MQTT_PASSWORD:}
+  state-topic: dev/+/state
+  status-topic: dev/+/status
+
+app:
+  jwt:
+    # 生产环境必须用环境变量覆盖，否则别人可以自己签发 token
+    secret: ${JWT_SECRET:change-me-aiot-platform-jwt-secret-key-please-override-in-env}
+    ttl-hours: 168
+  crypto:
+    # 用来加密用户填写的模型 API Key，换掉之后已存的 key 需要重新填写
+    key: ${APP_CRYPTO_KEY:change-me-aiot-platform-crypto-key}
+  internal:
+    # EMQX 回调 /internal/** 的共享口令，必须和 EMQX 配置里的一致
+    token: ${INTERNAL_TOKEN:dev-internal-token-change-me}
+  device:
+    # 产品级密钥，烧在固件里；改了要同时改固件并重烧
+    product-key: ${DEVICE_PRODUCT_KEY:esp8266-demo-product-key}
+    # 配对码有效期（分钟）
+    pairing-ttl-minutes: 10
+
+logging:
+  charset:
+    console: UTF-8
+  level:
+    com.zeng.iot: info
+    org.springframework.ai: warn

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 · AIoT 控制平台</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            --bg: #0a0e14;
+            --panel: #111823;
+            --panel-2: #161f2c;
+            --border: #23303f;
+            --text: #e6edf5;
+            --muted: #8b9bad;
+            --accent: #2dd4bf;
+            --accent-2: #38bdf8;
+            --danger: #f87171;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(1200px 600px at 20% 0%, #12202b 0%, var(--bg) 55%);
+            color: var(--text);
+            font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+            padding: 24px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 380px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 32px 28px 26px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .logo {
+            width: 34px; height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+            display: grid;
+            place-items: center;
+            color: #04121a;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        h1 { font-size: 17px; font-weight: 600; letter-spacing: .2px; }
+
+        .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 22px; }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 4px;
+            margin-bottom: 18px;
+        }
+
+        .tabs button {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            padding: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13.5px;
+            transition: .18s;
+        }
+
+        .tabs button.active { background: #1e2a3a; color: var(--text); }
+
+        label { display: block; font-size: 12.5px; color: var(--muted); margin: 12px 0 6px; }
+
+        input {
+            width: 100%;
+            padding: 11px 13px;
+            background: #0d141d;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+            transition: .18s;
+        }
+
+        input:focus { border-color: #2f8f88; box-shadow: 0 0 0 3px rgba(45, 212, 191, .12); }
+
+        .btn {
+            width: 100%;
+            margin-top: 22px;
+            padding: 11px;
+            border: 0;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+            color: #04121a;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: .18s;
+        }
+
+        .btn:hover { filter: brightness(1.06); }
+        .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+        .msg { min-height: 20px; margin-top: 12px; font-size: 12.5px; color: var(--danger); }
+        .msg.ok { color: var(--accent); }
+
+        .hint { margin-top: 18px; font-size: 12px; color: var(--muted); text-align: center; }
+        .hint code { color: #9ad8d0; background: #0d141d; padding: 1px 5px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="brand">
+        <div class="logo">IoT</div>
+        <h1>设备控制平台</h1>
+    </div>
+    <p class="sub">登录后管理属于你自己的设备</p>
+
+    <div class="tabs">
+        <button id="tabLogin" class="active" onclick="switchTab('login')">登录</button>
+        <button id="tabRegister" onclick="switchTab('register')">注册</button>
+    </div>
+
+    <form id="form" onsubmit="submitForm(event)">
+        <label>用户名</label>
+        <input id="username" autocomplete="username" placeholder="3 位以上，字母数字">
+        <label>密码</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="6 位以上">
+        <div id="nickWrap" style="display:none">
+            <label>昵称（可选）</label>
+            <input id="displayName" placeholder="显示在页面右上角">
+        </div>
+        <button class="btn" id="submitBtn" type="submit">登录</button>
+        <div class="msg" id="msg"></div>
+    </form>
+
+    <p class="hint">没有账号就直接注册，数据按账号隔离</p>
+</div>
+
+<script>
+    let mode = 'login';
+    const $ = id => document.getElementById(id);
+
+    if (localStorage.getItem('iot_token')) {
+        fetch('/api/auth/me', {headers: {Authorization: 'Bearer ' + localStorage.getItem('iot_token')}})
+            .then(r => r.ok ? location.replace('/') : localStorage.removeItem('iot_token'));
+    }
+
+    function switchTab(next) {
+        mode = next;
+        $('tabLogin').classList.toggle('active', next === 'login');
+        $('tabRegister').classList.toggle('active', next === 'register');
+        $('nickWrap').style.display = next === 'register' ? 'block' : 'none';
+        $('submitBtn').textContent = next === 'register' ? '注册并登录' : '登录';
+        $('msg').textContent = '';
+    }
+
+    async function submitForm(e) {
+        e.preventDefault();
+        const username = $('username').value.trim();
+        const password = $('password').value;
+        if (!username || !password) {
+            return show('用户名和密码都要填');
+        }
+        const btn = $('submitBtn');
+        btn.disabled = true;
+        try {
+            const url = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+            const body = {username, password};
+            if (mode === 'register') body.displayName = $('displayName').value.trim();
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                return show(data.error || data.message || ('请求失败 ' + res.status));
+            }
+            localStorage.setItem('iot_token', data.token);
+            localStorage.setItem('iot_user', JSON.stringify(data.user));
+            show('登录成功，正在进入…', true);
+            location.replace('/');
+        } catch (err) {
+            show('网络异常：' + err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function show(text, ok) {
+        $('msg').textContent = text;
+        $('msg').classList.toggle('ok', !!ok);
+    }
+</script>
+</body>
+</html>

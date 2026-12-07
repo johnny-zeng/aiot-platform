@@ -1,0 +1,17 @@
+target/
+/data/
+# 只忽略根目录的本地配置目录（application-local.yml），不能写成 config/
+# —— 那样会把 src/main/java/com/zeng/iot/config/ 这个 Java 包一起忽略掉，别人克隆下来编译不过
+/config/
+*.log
+*.db
+.env
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 本地临时文件
+.git.bak*/
+push-to-github.cmd
